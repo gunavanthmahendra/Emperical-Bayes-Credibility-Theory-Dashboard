@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+		<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+		<!-- JavaScript Bundle with Popper -->
+		<script
+			src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.bundle.min.js"
+			integrity="sha384-U1DAWAznBHeqEIlVSCgzq+c9gqGAJn5c/t99JyeKa9xxaYpSvHU5awsuZVVFIhvj"
+			crossorigin="anonymous"
+		></script>
+		<!-- CSS only -->
+		<link
+			href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css"
+			rel="stylesheet"
+			integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We"
+			crossorigin="anonymous"
+		/>
+		<link
+			href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css"
+			rel="stylesheet"
+		/>
+		<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+		<title>Emperical Bayes Credibility Theory</title>
+	</head>
+	<body>
+		<h2>Credibility Premium Calculation</h2>
+		<br />
+		<div class="row">
+			<div style="margin: 10px" class="col-8" id="overall_wrapper">
+				<div action="ebct_submit" method="post" id="EBCT_models">
+					<div class="form-group">
+						<div class="row">
+							<div class="col-4">
+								<div>
+									<h4>Select Model</h4>
+									<div class="form-check">
+										<input
+											class="form-check-input EBCT_model_select"
+											type="radio"
+											name="model_select"
+											id="EBCT1"
+											value="model1"
+										/>
+										<label class="form-check-label" for="EBCT1">
+											Model 1
+										</label>
+									</div>
+									<div class="form-check">
+										<input
+											class="form-check-input EBCT_model_select"
+											type="radio"
+											name="model_select"
+											id="EBCT2"
+											value="model2"
+										/>
+										<label class="form-check-label" for="EBCT2">
+											Model 2
+										</label>
+									</div>
+								</div>
+
+								<br />
+
+								<div style="max-width: 80%">
+									<label for="N">Enter Number of Risks</label>
+									<input
+										type="number"
+										name="N"
+										class="form-control"
+										id="numberOfRisks"
+									/>
+									<label for="n">Enter Number of Years</label>
+									<input
+										type="number"
+										name="n"
+										class="form-control"
+										id="numberOfYears"
+									/>
+								</div>
+
+								<br />
+								<div>
+									<input
+										class="btn btn-outline-dark btn-sm"
+										type="button"
+										id="set_model"
+										value="Set Model"
+									/>
+								</div>
+							</div>
+
+							<div class="col-8" id="EBCT_input"></div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div id="final_output" class="col-5"></div>
+		</div>
+
+		<script>
+			$(document).ready(function () {
+				console.log("Done");
+			});
+
+			$("#set_model")
+				.off("click")
+				.on("click", function () {
+					$("#EBCT_input").empty();
+					var selectedOption = $(
+						"input:radio[name=model_select]:checked"
+					).val();
+
+					var numberOfRisks = $("#numberOfRisks").val();
+					var numberOfYears = $("#numberOfYears").val();
+					if (numberOfYears > 22) {
+						$("#overall_wrapper").toggleClass("col-12");
+						$("#overall_wrapper").removeClass("col-8");
+					} else {
+						$("#overall_wrapper").toggleClass("col-8");
+						$("#overall_wrapper").removeClass("col-12");
+					}
+					$.ajax({
+						type: "POST",
+						url: "/populate_grids/",
+						data: {
+							model: selectedOption,
+							number_of_risks: numberOfRisks,
+							number_of_years: numberOfYears,
+						},
+						success: function (data) {
+							if (selectedOption == "model2") {
+								$("#EBCT_input").append(`
+			                             <h5>Input as Xij or Yij</h5>
+			                                 <div class="row" style="margin: 5px">
+			                                     <div class="form-check col-2">
+			                                     <input class="form-check-input" type="radio" name="xyij" id="xij" value = True>
+			                                     <label class="form-check-label" for="xij">
+			                                         Xij
+			                                     </label>
+			                                     </div>
+			                                     <div class="form-check col-2">
+			                                     <input class="form-check-input" type="radio" name="xyij" id="yij" value = False checked>
+			                                     <label class="form-check-label" for="yij">
+			                                         Yij
+			                                     </label>
+			                                     </div>
+			                                 </div>
+			                                 <br>
+			                                 `);
+								for (let key in data) {
+									if (key == "risk_list") {
+										$("#EBCT_input").append(`
+                                        <h6>Xij/Yij</h6>
+										<div>
+                                        `);
+										for (let risk in data[key]) {
+											$("#EBCT_input").append(data[key][risk]);
+										}
+										$("#EBCT_input").append("</div><br>");
+									} else {
+										$("#EBCT_input").append(`
+                                        <h6>Pij</h6>
+										<div>
+                                        `);
+										for (let risk_volume in data[key]) {
+											console.log(data[key][risk_volume]);
+											$("#EBCT_input").append(data[key][risk_volume]);
+										}
+										$("#EBCT_input").append("</div><br>");
+									}
+								}
+
+								$("#EBCT_input").append(`<br>
+                                    <div>
+                                        <div class="col-5" style="max-width:50%">
+                                            <label for="risk_number" style="font-size:small">Calculate premium for risk number:</label>
+                                            <input type="number" name="risk_number" class="form-control" id="riskNumber" aria-describedby="riskNumberHelp" style="max-width:60%"/>
+                                            <div id="riskNumberHelp" class="form-text">*Indexing starts from zero</div>
+                                        </div>
+                                        <div class="col-5" style="max-width:50%">
+                                            <label for="riskVolume" style="font-size:small">Risk Volume:</label>
+                                            <input type="number" name="riskVolume" class="form-control" id="riskVolume" />
+                                        </div>
+                                        <br>
+                                    </div>
+                                    <br>
+                                    <div>
+									<button
+										type="button"
+										class="btn btn-primary"
+										id="ebct_submit"
+									>
+										Calculate Premium
+									</button>
+								</div>
+                                `);
+							} else {
+								for (let key in data) {
+									$("#EBCT_input").append(`
+                                    <h6>Xij</h6>
+                                    `);
+									for (let risk in data[key]) {
+										$("#EBCT_input").append(data[key][risk]);
+									}
+								}
+								$("#EBCT_input").append(`<br>
+                                    <div>
+                                        <div class="col-5" style="max-width:50%">
+                                            <label for="risk_number" style="font-size:small">Calculate premium for risk number:</label>
+                                            <input type="number" name="risk_number" class="form-control" id="riskNumber" aria-describedby="riskNumberHelp" style="max-width:60%"/>
+                                            <div id="riskNumberHelp" class="form-text">*Indexing starts from zero</div>
+                                        </div>
+                                        <br>
+                                    </div>
+                                    <br>
+                                    <div>
+									<button
+										type="button"
+										class="btn btn-primary"
+										id="ebct_submit"
+									>
+										Calculate Premium
+									</button>
+								</div>
+                                `);
+							}
+						},
+					});
+				});
+
+			$(document).on("click", "#ebct_submit", function () {
+				ebct_inputs = {};
+				risk_volumes = {};
+				var selectedOption = $("input:radio[name=model_select]:checked").val();
+				var risk_number = $("#riskNumber").val();
+				var risk_volume = $("#riskVolume").val();
+				var numberOfRisks = $("#numberOfRisks").val();
+				var numberOfYears = $("#numberOfYears").val();
+
+				if (selectedOption == "model2") {
+					model_2_vol = {};
+					var x_given = $("input:radio[name=xyij]:checked").val();
+
+					$(".ebct_input").each(function (index) {
+						var i = $(this).attr("i");
+						var j = $(this).attr("j");
+						ebct_inputs[`${i}${j}`] = $(this).val();
+					});
+
+					$(".ebct_input_vol").each(function (index) {
+						var i = $(this).attr("i");
+						var j = $(this).attr("j");
+						risk_volumes[`${i}${j}`] = $(this).val();
+					});
+					data = {
+						model: selectedOption,
+						number_of_risks: numberOfRisks,
+						number_of_years: numberOfYears,
+						x_given: x_given,
+						risk_number: risk_number,
+						risk_volume: risk_volume,
+						xij: JSON.stringify(ebct_inputs),
+						pij: JSON.stringify(risk_volumes),
+					};
+				} else {
+					var risk_number = $("#riskNumber").val();
+					var risk_volume = $("#riskVolume").val();
+
+					$(".ebct_input").each(function (index) {
+						var i = $(this).attr("i");
+						var j = $(this).attr("j");
+						ebct_inputs[`${i}${j}`] = $(this).val();
+					});
+
+					data = {
+						model: selectedOption,
+						number_of_risks: numberOfRisks,
+						number_of_years: numberOfYears,
+						risk_number: risk_number,
+						xij: JSON.stringify(ebct_inputs),
+					};
+				}
+				console.log(data);
+
+				$.ajax({
+					type: "POST",
+					url: "/ebct_submit/",
+					data: data,
+					success: function (context) {
+						$("#final_output").empty();
+						$("#final_output").append(context);
+					},
+					error: function () {
+						alrt("Error");
+					},
+				});
+			});
+		</script>
+	</body>
+</html>
